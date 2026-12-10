@@ -64,6 +64,15 @@ class PgBackend implements SqlBackend {
     this.ready = true;
   }
 
+  async probe(): Promise<void> {
+    await this.init();
+    await this.pool.query("SELECT 1");
+  }
+
+  async close(): Promise<void> {
+    await this.pool.end().catch(() => {});
+  }
+
   async get(uuid: string): Promise<SqlRow | null> {
     await this.init();
     const result = await this.pool.query(
@@ -143,8 +152,15 @@ export async function resolveSqlBackend(url: string): Promise<SqlBackend> {
 
   try {
     const backend = new PgBackend(url);
-    backends.set(url, backend);
-    return backend;
+    // verify connectivity before selecting (pg TCP won't work on Workers)
+    try {
+      await backend.probe();
+      backends.set(url, backend);
+      return backend;
+    } catch (e) {
+      await backend.close();
+      throw e;
+    }
   } catch {
   }
 
