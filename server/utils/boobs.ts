@@ -55,12 +55,17 @@ function classifyDbError(error: unknown): DbProblem {
     .map(String)
     .join(" ");
   if (/ENOSPC|EDQUOT|SQLITE_FULL|SQLITE_IOERR|disk full|no space|out of disk/i.test(detail)) {
-    return new DbProblem("disk", error);
+    return logDbProblem(new DbProblem("disk", error));
   }
   if (/exhausted|quota|size limit|HTTP status 402|HTTP status 423|HTTP status 429|payment required|plan limit|storage limit|resource limit/i.test(detail)) {
-    return new DbProblem("exhausted", error);
+    return logDbProblem(new DbProblem("exhausted", error));
   }
-  return new DbProblem("unavailable", error);
+  return logDbProblem(new DbProblem("unavailable", error));
+}
+
+function logDbProblem(problem: DbProblem): DbProblem {
+  console.error(`[db] ${problem.kind}: ${problem.message}`);
+  return problem;
 }
 
 const DB_ERROR_CODES: Record<DbProblemKind, string> = {
@@ -125,6 +130,16 @@ function parseTargets(entries: string[]): Target[] {
     }
 
     const lower = entry.toLowerCase();
+    if (lower === "postgres" || lower === "postgresql") {
+      const url = (process.env.DATABASE_URL ?? "").trim();
+      if (!url) continue;
+      let label = "postgres";
+      try {
+        label = `postgres:${new URL(url).host}`;
+      } catch {}
+      push({ kind: "postgres", label, url });
+      continue;
+    }
     if (lower === "sqlite" || lower.endsWith(".db") || lower.endsWith(".sqlite") || lower.endsWith(".sqlite3")) {
       const path = lower === "sqlite" ? join(dataDir(), "boobs.db") : entry;
       push({ kind: "sqlite", label: `sqlite:${path}`, path });
@@ -372,15 +387,17 @@ export async function readEntry(uuid: string): Promise<StoredEntry | null> {
   const targets = targetsFor(uuid);
   checkDiskSpace(targets);
   const problems: DbProblem[] = [];
+  let served = 0;
   for (const target of targets) {
     try {
       const entry = await readEntryFrom(target, uuid);
+      served += 1;
       if (entry) return entry;
     } catch (error) {
       problems.push(error instanceof DbProblem ? error : classifyDbError(error));
     }
   }
-  if (problems.length > 0) throw problems[0]!;
+  if (served === 0 && problems.length > 0) throw problems[0]!;
   return null;
 }
 

@@ -21,7 +21,10 @@ export interface SqlBackend {
 
 const CREATE_TABLE = "CREATE TABLE IF NOT EXISTS boobs (uuid TEXT PRIMARY KEY, token_hash TEXT NOT NULL, hash TEXT NOT NULL, config JSONB NOT NULL, updated_at TEXT NOT NULL)";
 
-type SqlTag = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
+type SqlTag = {
+  (strings: TemplateStringsArray, ...values: unknown[]): Promise<unknown>;
+  query?: (text: string, params?: unknown[]) => Promise<unknown>;
+};
 
 function httpCandidates(): string[] {
   const extra = (process.env.PG_HTTP_DRIVER ?? "")
@@ -114,11 +117,21 @@ class HttpBackend implements SqlBackend {
 
   private async init(): Promise<void> {
     if (!this.ready) {
-      this.ready = this.tag`${CREATE_TABLE}`.then(
-        () => undefined
+      this.ready = this.runCreateTable().then(
+        () => undefined,
+        (error) => {
+          this.ready = null;
+          throw error;
+        }
       );
     }
     await this.ready;
+  }
+
+  private runCreateTable(): Promise<unknown> {
+    const tag = this.tag;
+    if (typeof tag.query === "function") return tag.query(CREATE_TABLE);
+    return tag`CREATE TABLE IF NOT EXISTS boobs (uuid TEXT PRIMARY KEY, token_hash TEXT NOT NULL, hash TEXT NOT NULL, config JSONB NOT NULL, updated_at TEXT NOT NULL)`;
   }
 
   async get(uuid: string): Promise<SqlRow | null> {
