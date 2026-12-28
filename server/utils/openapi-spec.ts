@@ -14,6 +14,8 @@ tags:
     description: service health
   - name: legal
     description: terms of service and privacy policy links shown by clients before opting in
+  - name: YouTube
+    description: keyless YouTube channel uploads via the public Atom feeds, embeddable on Google Sites
 paths:
   /v1/boobs/register:
     post:
@@ -288,6 +290,44 @@ paths:
           description: too many requests, or github rate limit hit
         "502":
           description: github did not answer properly
+  /v1/youtube-channel:
+    get:
+      tags: [YouTube]
+      summary: Fetch the upload off a YouTube channel
+      description: Fetch a youtube video on a channel
+      operationId: getYoutubeChannel
+      parameters:
+        - name: channel
+          in: query
+          required: true
+          description: 24-char UC... channel id, or a youtube channel URL containing one
+          schema:
+            type: string
+          examples:
+            id:
+              value: UCxxxxxxxxxxxxxxxxxxxxxx
+        - name: filter
+          in: query
+          description: which feed to read (default all uploads)
+          schema:
+            type: string
+            enum: [all, videos, livestreams, shorts]
+            default: all
+      responses:
+        "200":
+          description: latest video and feed entries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/YoutubeChannelFeed"
+        "400":
+          description: missing or invalid channel id
+        "404":
+          description: no feed for this channel/playlist
+        "429":
+          description: too many requests
+        "502":
+          description: youtube did not answer properly
   /health:
     get:
       tags: [meta]
@@ -312,6 +352,63 @@ components:
       type: http
       scheme: bearer
   schemas:
+    YoutubeVideo:
+      type: object
+      properties:
+        id:
+          type: string
+          description: YouTube video id
+        title:
+          type: string
+        url:
+          type: string
+          format: uri
+        thumbnail:
+          type: string
+          format: uri
+        published:
+          type: string
+          nullable: true
+          format: date-time
+        updated:
+          type: string
+          nullable: true
+          format: date-time
+        views:
+          type: integer
+          nullable: true
+        author:
+          type: string
+          nullable: true
+    YoutubeChannelFeed:
+      type: object
+      properties:
+        channel:
+          type: string
+        channel_title:
+          type: string
+          nullable: true
+        channel_url:
+          type: string
+          format: uri
+        filter:
+          type: string
+          enum: [all, videos, livestreams, shorts]
+        feed:
+          type: string
+          format: uri
+        cached:
+          type: boolean
+        count:
+          type: integer
+        latest:
+          allOf:
+            - $ref: "#/components/schemas/YoutubeVideo"
+          nullable: true
+        videos:
+          type: array
+          items:
+            $ref: "#/components/schemas/YoutubeVideo"
     LegalInfo:
       type: object
       description: every field is optional, only configured values are returned

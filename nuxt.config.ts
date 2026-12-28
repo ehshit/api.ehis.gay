@@ -33,6 +33,7 @@ export default defineNuxtConfig({
   },
   routeRules: {
     "/**": { ssr: false },
+    "/embed/**": { ssr: true },
     "/v1/**": { cors: true }
   },
   vuetify: {

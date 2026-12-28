@@ -1,0 +1,20 @@
+<template>
+  <div class="yt-embed-root">
+    <slot />
+  </div>
+</template>
+
+<style>
+html,
+body,
+#__nuxt,
+.yt-embed-root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: #17181c;
+  color: #f0ece8;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+</style>
