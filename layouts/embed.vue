@@ -1,3 +1,21 @@
+<script setup lang="ts">
+const route = useRoute();
+
+const transparent = computed(
+  () =>
+    route.query.transparent === "1" ||
+    route.query.transparent === "true" ||
+    route.query.bg === "transparent"
+);
+
+useHead({
+  style: () =>
+    transparent.value
+      ? [{ innerHTML: "html, body, #__nuxt, .yt-embed-root { background: transparent !important; }" }]
+      : []
+});
+</script>
+
 <template>
   <div class="yt-embed-root">
     <slot />

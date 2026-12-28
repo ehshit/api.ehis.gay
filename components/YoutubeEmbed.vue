@@ -166,6 +166,7 @@ useHead({
   height: 100%;
   text-align: center;
   padding: 1rem;
+  background: #17181c;
 }
 
 .face {
