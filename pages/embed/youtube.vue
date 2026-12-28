@@ -9,6 +9,12 @@ const mode = computed<"player" | "card">(() => (route.query.mode === "card" ? "c
 const color = computed<"red" | "white">(() => (route.query.color === "white" ? "white" : "red"));
 const width = computed(() => (route.query.width ? String(route.query.width) : undefined));
 const height = computed(() => (route.query.height ? String(route.query.height) : undefined));
+const transparent = computed(
+  () =>
+    route.query.transparent === "1" ||
+    route.query.transparent === "true" ||
+    route.query.bg === "transparent"
+);
 </script>
 
 <template>
@@ -19,5 +25,6 @@ const height = computed(() => (route.query.height ? String(route.query.height) :
     :color="color"
     :width="width"
     :height="height"
+    :transparent="transparent"
   />
 </template>

@@ -29,6 +29,7 @@ const props = withDefaults(
     color?: "red" | "white";
     width?: string;
     height?: string;
+    transparent?: boolean;
   }>(),
   { channel: "", filter: "all", mode: "player", color: "red" }
 );
@@ -46,6 +47,14 @@ const heightStyle = computed(() => cssSize(props.height));
 
 const playerStyle = computed(() => {
   const style: Record<string, string> = {};
+  if (props.transparent && !widthStyle.value && !heightStyle.value) {
+    style.width = "100vw";
+    style.height = "100vh";
+    style["max-width"] = "none";
+    style["aspect-ratio"] = "auto";
+    style.margin = "0";
+    return style;
+  }
   if (widthStyle.value) style.width = widthStyle.value;
   if (heightStyle.value) {
     style.height = heightStyle.value;

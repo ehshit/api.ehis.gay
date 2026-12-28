@@ -11,7 +11,7 @@ const transparent = computed(
 useHead({
   style: () =>
     transparent.value
-      ? [{ innerHTML: "html, body, #__nuxt, .yt-embed-root { background: transparent !important; }" }]
+      ? [{ innerHTML: "html, body, #__nuxt, .yt-embed-root { background: transparent !important; color-scheme: light !important; }" }]
       : []
 });
 </script>
@@ -31,6 +31,7 @@ body,
   padding: 0;
   width: 100%;
   height: 100%;
+  overflow: hidden;
   background: #17181c;
   color: #f0ece8;
   font-family: system-ui, -apple-system, sans-serif;
